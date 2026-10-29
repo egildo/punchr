@@ -9,7 +9,7 @@ cd "$(dirname "$0")"
 A=build/Punchr.app/Contents; E=$A/PlugIns/PunchrFinder.appex/Contents
 rm -rf build/Punchr.app; mkdir -p $A/MacOS $E/MacOS
 cp Support/App-Info.plist $A/Info.plist; cp Support/Ext-Info.plist $E/Info.plist
-swiftc -O -module-name Punchr Sources/core/*.swift Sources/shelf/Links.swift Sources/app/main.swift -framework Cocoa -o $A/MacOS/Punchr
+swiftc -O -module-name Punchr Sources/core/*.swift Sources/shelf/Links.swift Sources/app/main.swift -framework Cocoa -framework DiskArbitration -o $A/MacOS/Punchr
 swiftc -O -parse-as-library -module-name PunchrFinder Sources/finder/FinderSync.swift \
   -framework FinderSync -framework Cocoa -Xlinker -e -Xlinker _NSExtensionMain -o $E/MacOS/PunchrFinder
 # The shelf template: copied, renamed and signed per shelf at run time, never registered itself.
@@ -25,7 +25,7 @@ codesign -f -s - --entitlements Support/extension.entitlements $A/PlugIns/Punchr
 codesign -f -s - build/Punchr.app
 ln -sf Punchr.app/Contents/MacOS/Punchr build/punchr
 if [ "$1" = check ]; then
-  swiftc -O -module-name Checks Sources/core/*.swift Sources/shelf/Links.swift Sources/checks/main.swift -framework Cocoa -o build/checks
+  swiftc -O -module-name Checks Sources/core/*.swift Sources/shelf/Links.swift Sources/checks/main.swift -framework Cocoa -framework DiskArbitration -o build/checks
   build/checks
 fi
 if [ "$1" = register ]; then

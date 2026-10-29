@@ -8,6 +8,7 @@ let usage = """
          punchr shelve <punch> <shelf> <item>... [--force] [--json]
          punchr unshelve <punch> <shelf> <item>... [--force] [--json]
          punchr shelves [--refresh | --tidy] [--force] [--json]
+         punchr volume <mount point> (--badge <SF Symbol> | --clear) [--force] [--json]
   """
 
 var args = Array(CommandLine.arguments.dropFirst())
@@ -136,7 +137,40 @@ func runShelf(_ verb: String, _ plan: ShelfPlan) -> Never {
   exit(p.error == nil ? 0 : 1)
 }
 
+// Volume (specs/005-volume-icons/spec.md): plan, then ask or stop as strike does; --json answers one object.
+func runVolume(_ plan: VolumePlan) -> Never {
+  var p = plan
+  if !json {
+    if let e = p.error { print("✗ \(e)") }
+    else if p.changes.isEmpty { print("✓ \(p.path): nothing to change") }
+    else { print("· \(p.path)"); p.changes.forEach { print("    \($0)") } }
+  }
+  var write = force
+  if !force && !json && p.error == nil && !p.changes.isEmpty && isatty(0) == 1 && isatty(1) == 1 {
+    print("\(p.symbol == nil ? "Clear" : "Badge")? [y/N] ", terminator: ""); write = readLine()?.lowercased() == "y"
+  }
+  if write && p.error == nil && !p.changes.isEmpty {
+    p = carryOut(p)
+    if !json { print(p.error.map { "✗ \($0)" } ?? "✓ \(p.path)") }
+  }
+  if json {
+    var doc: [String: Any] = ["path": p.path, "changes": p.changes]
+    if let e = p.error { doc["error"] = e }
+    emit(doc)
+  }
+  exit(p.error == nil ? 0 : 1)
+}
+
 switch args.first {
+case "volume":
+  var rest = Array(args.dropFirst()), symbol: String?, clear = false
+  if let i = rest.firstIndex(of: "--badge") {
+    guard i + 1 < rest.count else { fail("--badge needs an SF Symbol name\n\(usage)") }
+    symbol = rest[i + 1]; rest.removeSubrange(i...i + 1)
+  }
+  if let i = rest.firstIndex(of: "--clear") { clear = true; rest.remove(at: i) }
+  guard rest.count == 1, (symbol == nil) == clear else { fail("volume needs one mount point and --badge <symbol> or --clear\n\(usage)") }
+  runVolume(planVolume(rest[0], symbol: symbol))
 case "shelve":
   guard args.count >= 4 else { fail("shelve needs a punch, a shelf and at least one item\n\(usage)") }
   let punch = load(args[1])

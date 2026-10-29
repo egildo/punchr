@@ -8,7 +8,7 @@ Named for type founding: a letter's punch is cut once in steel and struck into e
 
 ## Status
 
-Written looks work: `read`, `strike` and `clear`, checked on scratch folders and by eye in Finder; comments joined them in 0.2.0, files in 0.3.0. Shelves work too: sidebar rows of links, each with its own SF Symbol. Badges do not yet: the extension still draws one test badge on any folder named `lean-a` under your home, and the feed file that will drive it is not written. The first feature's spec, plan and tasks are in [specs/001-punch-and-strike](specs/001-punch-and-strike/spec.md); comments and `--live` are in [specs/002-live-comments](specs/002-live-comments/spec.md), files in [specs/003-files-wear-tags](specs/003-files-wear-tags/spec.md), shelves in [specs/004-shelves](specs/004-shelves/spec.md); what was measured is in the dated notes under [notes/](notes/).
+Written looks work: `read`, `strike` and `clear`, checked on scratch folders and by eye in Finder; comments joined them in 0.2.0, files in 0.3.0. Shelves work too: sidebar rows of links, each with its own SF Symbol. So do volume icons: the system's drive icon with an SF Symbol badge, on the desktop and in Finder windows (not in the sidebar, which always draws a plain outline). Badges do not yet: the extension still draws one test badge on any folder named `lean-a` under your home, and the feed file that will drive it is not written. The first feature's spec, plan and tasks are in [specs/001-punch-and-strike](specs/001-punch-and-strike/spec.md); comments and `--live` are in [specs/002-live-comments](specs/002-live-comments/spec.md), files in [specs/003-files-wear-tags](specs/003-files-wear-tags/spec.md), shelves in [specs/004-shelves](specs/004-shelves/spec.md), volume icons in [specs/005-volume-icons](specs/005-volume-icons/spec.md); what was measured is in the dated notes under [notes/](notes/).
 
 ## The punch
 
@@ -75,6 +75,19 @@ punchr shelves [--refresh | --tidy] [--force]         list every shelf and its l
 Like `strike`, both show a plan and ask first. The first time a shelf is set up, Finder shows a banner inside its row: click **Enable** once. After that, changes appear in an open Finder window within a second, and a file dropped onto a shelf bounces back. An alias follows its folder when the folder is moved or renamed; `punchr shelves` marks a link whose target is gone as `missing`. Pick symbol names from Apple's SF Symbols app; punchr cannot check them.
 
 Each shelf is a small app that punchr makes from a template inside Punchr.app and keeps in `~/Library/Application Support/punchr/Shelves/`: macOS takes a sidebar row's symbol from an app's extension, so one symbol per row means one app per shelf. After `brew upgrade punchr`, run `punchr shelves --refresh` to rebuild them; they stay enabled. `punchr shelves --tidy` removes the shelves no punch declares any more. macOS keeps an empty 32 KB folder per removed shelf in `~/Library/Containers/local.punchr.shelf.*`, which Finder can move to the Bin.
+
+## Volume icons
+
+A volume can wear the system's own drive icon with an SF Symbol drawn as a small badge at the lower right, as Finder draws its own badges. The drive is read from macOS at the moment of the call (`External`, `Internal` or `Removable`, whichever fits the volume), so it follows the system's style.
+
+```
+punchr volume <mount point> --badge <SF Symbol> [--force] [--json]   badge the volume's icon
+punchr volume <mount point> --clear [--force] [--json]               take it off
+```
+
+The path must be a volume's mount point, such as `/Volumes/Projects`. Like `strike`, it shows the plan and asks first at a terminal; `--force` writes, and with `--json` or in a pipe it stops at the plan. `--json` answers `{ "path": …, "changes": [ "+ badge externaldrive" ], "error": … }`: `changes` is empty when the volume already wears exactly that icon, and `error` appears only on failure (exit status 1). A bad call prints the usage and exits 2.
+
+The icon is a hidden `.VolumeIcon.icns` at the volume's root, about 90 KB, with the custom-icon bit set in the root's Finder information. It shows on the desktop and in Finder windows, not in the sidebar. `--clear` removes only an icon punchr wrote; another `.VolumeIcon.icns` stays, and `--badge` over one says `− icon (not punchr's)` in its plan. After an OS update that changes the drive pictures, the next call finds a difference and rewrites the icon once.
 
 ## Build
 

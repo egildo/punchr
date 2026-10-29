@@ -380,5 +380,43 @@ check("shelves-survive-a-rebuild: refresh takes the punch's current name and sym
   try expect(currentDecl(l) == ShelfDecl(key: "k", name: "Before", symbol: "star"), "without its punch: \(currentDecl(l))")
 }
 
+// A scratch APFS disk image, mounted out of sight (-nobrowse) and ejected after; nil when it cannot be made.
+func scratchVolume() -> (mount: String, eject: () -> Void)? {
+  func hdiutil(_ a: [String]) -> String? {
+    let t = Process(), out = Pipe()
+    t.executableURL = URL(fileURLWithPath: "/usr/bin/hdiutil"); t.arguments = a; t.standardOutput = out; t.standardError = Pipe()
+    guard (try? t.run()) != nil else { return nil }
+    let data = out.fileHandleForReading.readDataToEndOfFile(); t.waitUntilExit()
+    return t.terminationStatus == 0 ? String(decoding: data, as: UTF8.self) : nil
+  }
+  let image = "\(root)/volume.dmg", name = "punchr-check-\(getpid())"
+  guard hdiutil(["create", "-size", "8m", "-fs", "APFS", "-volname", name, image]) != nil,
+        hdiutil(["attach", image, "-nobrowse"]) != nil else { return nil }
+  return ("/Volumes/\(name)", { _ = hdiutil(["detach", "/Volumes/\(name)", "-force"]) })
+}
+
+check("volume icons: badge, hold, change, clear, refuse") {
+  guard let v = scratchVolume() else { print("  (no scratch disk image: skipped)"); return }
+  defer { v.eject() }
+  // macOS marks a root written to with com.apple.provenance by itself; it is not punchr's to remove.
+  func mine() throws -> [String: Data] { try attrs(v.mount).filter { $0.key != "com.apple.provenance" } }
+  let before = try mine(), star = "externaldrive.connected.to.line.below"
+  try expect(planVolume("\(v.mount)/..", symbol: star).error != nil && planVolume(folder(), symbol: star).error?.hasSuffix("not a mount point") == true,
+             "a folder that is not a mount point was accepted")
+  try expect(planVolume(v.mount, symbol: "no.such.symbol").error?.contains("no SF Symbol") == true, "an unknown symbol was accepted")
+  let plan = planVolume(v.mount, symbol: star)
+  try expect(plan.error == nil && plan.changes == ["+ badge \(star)"], "plan \(plan.changes) \(plan.error ?? "")")
+  try expect(!fm.fileExists(atPath: volumeIconFile(v.mount)), "the plan wrote")
+  try expect(carryOut(plan).error == nil, "write failed")
+  try expect(planVolume(v.mount, symbol: star).changes.isEmpty, "a volume wearing the badge plans a change")
+  try expect(planVolume(v.mount, symbol: "star").changes == ["− badge \(star)", "+ badge star"], "another symbol")
+  let clear = planVolume(v.mount, symbol: nil)
+  try expect(clear.changes == ["− badge \(star)"] && carryOut(clear).error == nil, "clear \(clear.changes)")
+  try expect(try mine() == before, "badge then clear left the volume's attributes changed")
+  try Data("x".utf8).write(to: URL(fileURLWithPath: volumeIconFile(v.mount)))
+  try expect(planVolume(v.mount, symbol: nil).changes.isEmpty, "clear would remove an icon punchr did not write")
+  try expect(planVolume(v.mount, symbol: star).changes == ["− icon (not punchr's)", "+ badge \(star)"], "a foreign icon not named")
+}
+
 try? fm.removeItem(atPath: root)
 exit(failures == 0 ? 0 : 1)

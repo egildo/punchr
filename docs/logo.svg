@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <title>punchr</title>
+  <!-- A conductor's ticket, punched once with a folder-shaped die. The folder is a hole: the background shows through. -->
+  <path fill="#FF9500" fill-rule="evenodd" transform="rotate(-12 256 256)" d="
+    M98 131H414A32 32 0 0 1 446 163V226A30 30 0 0 0 446 286V349A32 32 0 0 1 414 381
+    H98A32 32 0 0 1 66 349V286A30 30 0 0 0 66 226V163A32 32 0 0 1 98 131Z
+    M225 185H265L281 201H355A10 10 0 0 1 365 211V287A10 10 0 0 1 355 297
+    H225A10 10 0 0 1 215 287V195A10 10 0 0 1 225 185Z"/>
+</svg>

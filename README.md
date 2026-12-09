@@ -1,18 +1,18 @@
+<p align="center"><img src="docs/logo.svg" width="160" alt="punchr's mark: an orange ticket with a folder-shaped hole punched through it"></p>
+
 # punchr
 
-**Dresses folders in Finder by the state another program names.**
+**Your folders, dressed for the state they are in.**
 
-Tabularium, or anything else, says a folder is *ahead*; a **punch** says what *ahead* looks like. punchr knows nothing about git or tabularium. One punch, two renderers: **badges**, drawn live by a Finder Sync extension, for looks that follow a state (ahead, behind, dirty, syncing), with nothing written to disk; and **written looks** (tags, stamps, custom icons, Finder comments) stored on the folder itself. Tags, stamps and icons are for looks that do not move; a comment may follow a state, because records such as tabularium's leave it out.
+Open a folder of forty projects in Finder and you see forty identical blue folders. Three are ahead of their remote. One has work nobody has committed. Two belong to a client who left last year. Finder can't tell you which, so you open them one by one.
 
-Named for type founding: a letter's punch is cut once in steel and struck into every matrix that casts it, as a punch here is written once and struck onto every folder that wears its looks.
+punchr lets a folder show what it is. It can give a folder a colour tag, a small stamp on its icon, an icon of its own, or a line in the Comments column, according to what some other program says about it. punchr never decides a folder is *ahead*: tabularium does, or a script, or you. punchr knows only what *ahead* should look like, and puts that look on every folder that is.
 
-## Status
+It changes how a folder looks, never what is inside it.
 
-Written looks work: `read`, `strike` and `clear`, checked on scratch folders and by eye in Finder; comments joined them in 0.2.0, files in 0.3.0. Shelves work too: sidebar rows of links, each with its own SF Symbol. So do volume icons: the system's drive icon with an SF Symbol badge, on the desktop and in Finder windows (not in the sidebar, which always draws a plain outline). Badges do not yet: the extension still draws one test badge on any folder named `lean-a` under your home, and the feed file that will drive it is not written. The first feature's spec, plan and tasks are in [specs/001-punch-and-strike](specs/001-punch-and-strike/spec.md); comments and `--live` are in [specs/002-live-comments](specs/002-live-comments/spec.md), files in [specs/003-files-wear-tags](specs/003-files-wear-tags/spec.md), shelves in [specs/004-shelves](specs/004-shelves/spec.md), volume icons in [specs/005-volume-icons](specs/005-volume-icons/spec.md); what was measured is in the dated notes under [notes/](notes/).
+## A first look
 
-## The punch
-
-A punch is a JSON5 file (JSON with comments, bare keys, single quotes and trailing commas), kept in `~/.config/punchr/` and named by its file name. It says what it owns and what each look puts there:
+A **punch** is a small file that names some looks. This one dresses client folders:
 
 ```json5
 // ~/.config/punchr/client.json5
@@ -25,9 +25,43 @@ A punch is a JSON5 file (JSON with comments, bare keys, single quotes and traili
 }
 ```
 
-Tag colours are Finder's seven, or `none`: grey, green, purple, blue, yellow, red, orange. A stamp is an SF Symbol (`{ sym: 'arrow.triangle.branch' }`), or an emoji or short word (`{ emoji: '🦊' }`); icon fonts do not work. An icon is a PNG, JPEG or SVG, relative to the punch file. A punch touches only what it owns: other tags, attributes and stamps stay as they are.
+Strike a look onto a folder:
 
-A punch may also own the Finder comment, the text in Get Info and in a list view's Comments column, and a look may set it to fixed text:
+```sh
+punchr strike client zente ~/Clients/Zente
+```
+
+punchr shows you what it is about to change and asks before writing anything. `punchr read` tells you what a folder is wearing. `punchr clear` takes a punch's look off again.
+
+## Install
+
+```sh
+brew install egildo/apps/punchr
+```
+
+The formula builds punchr from source with your own Command Line Tools, so there is nothing to trust beyond the code in this repository. punchr needs macOS 26 (Tahoe). To build it yourself, see [Build](#build).
+
+## Where it stands
+
+- **Written looks work.** That means tags, stamps, icons and Finder comments, on folders and on files, through `read`, `strike` and `clear`. They were checked on scratch folders and by eye in Finder. Comments came in 0.2.0 and files in 0.3.0.
+- **Shelves work.** These are rows of your own in Finder's sidebar (see [Shelves](#shelves)).
+- **Volume icons work.** A drive can wear the system's own drive icon with a small badge (see [Volume icons](#volume-icons)).
+- **Live badges don't work yet.** These are looks drawn by Finder itself that follow a state as it changes (ahead, behind, dirty, syncing), with nothing written to disk. The Finder extension exists, but so far it draws only one test badge, on any folder named `lean-a` under your home. The feed file that will drive it isn't written yet.
+
+Each feature was specified before it was built: [punch and strike](specs/001-punch-and-strike/spec.md), [live comments](specs/002-live-comments/spec.md), [files](specs/003-files-wear-tags/spec.md), [shelves](specs/004-shelves/spec.md), [volume icons](specs/005-volume-icons/spec.md). What was measured along the way is in the dated [notes](notes/).
+
+## Punches and looks
+
+A punch is a JSON5 file, which is JSON that also allows comments, bare keys, single quotes and trailing commas. Punches live in `~/.config/punchr/` and are called by their file name, or you can pass a path. Each punch says two things: what it **owns** and what each **look** puts there.
+
+A look can give a folder:
+
+- **Tags.** Finder's seven colours (grey, green, purple, blue, yellow, red, orange) or `none`.
+- **A stamp.** An SF Symbol (`{ sym: 'arrow.triangle.branch' }`), or an emoji or short word (`{ emoji: '🦊' }`), drawn onto the folder's icon. Icon fonts don't work.
+- **An icon.** A PNG, JPEG or SVG, with a path relative to the punch file.
+- **A comment.** Fixed text that shows in Get Info and in a list view's Comments column.
+
+Tags, stamps and icons are for looks that stay put, like "this is a client folder". A comment can follow a state that moves, like "ahead", because records such as tabularium's ignore it:
 
 ```json5
 // ~/.config/punchr/state.json5
@@ -37,7 +71,7 @@ A punch may also own the Finder comment, the text in Get Info and in a list view
 }
 ```
 
-A punch that owns the comment owns it whole: a comment written by hand is replaced, and the plan marks it `(not this punch's)`. punchr sets the comment through Finder itself, so Finder shows it at once; Finder also keeps a copy in the parent folder's `.DS_Store`. The first time, macOS asks for permission to control Finder. If that is refused, each folder fails with a message pointing to System Settings → Privacy & Security → Automation, where it can be allowed later.
+### The commands
 
 ```
 punchr read <item>... [--punch <punch>]...                  what each folder or file wears, and which look it matches
@@ -45,17 +79,24 @@ punchr strike <punch> <look> <item>... [--force] [--live]   dress the folders an
 punchr clear <punch> <item>... [--force] [--live]           remove what the punch owns
 ```
 
-Files wear looks too: a regular file can wear tags (Finder shows the colour's dot) and a comment. A stamp and an icon are for folders only, so a look holding either, struck on a file, fails for that file with `a file wears no stamp or icon` and writes nothing to it. A Finder alias is a file and wears the tags itself; symbolic links are never followed.
+### What punchr promises
 
-`--live` is a promise from the caller that the look follows a state: punchr then refuses, with status 2, a punch that owns tags, a stamp or an icon, so a moving state can only reach a comment.
+- **It touches only what the punch owns.** Your other tags, attributes and stamps stay as they are.
+- **It shows the plan first.** At a terminal, `strike` and `clear` ask before writing. `--force` writes without asking. In a pipe or with `--json`, they stop at the plan.
+- **One look per punch.** A folder wears one look of each punch at a time.
+- **`--live` is a promise from the caller** that the look follows a changing state. punchr then refuses, with exit status 2, any punch that owns tags, a stamp or an icon, so a moving state can only reach a comment.
 
-`strike` and `clear` show their plan first. At a terminal they ask before writing; `--force` writes without asking; in a pipe or with `--json` they stop at the plan. A punch is a name in `~/.config/punchr/` or a path. A folder wears one look of each punch at a time. Folders on one volume struck together share one icon file of about 20 KB, through hard links.
+### Good to know
 
-A custom icon is a hidden `Icon\r` file inside the folder. In a git repository it shows up as untracked; add `Icon?` to your global gitignore.
+- **A comment is owned whole.** A punch that owns the comment replaces one you wrote by hand, and the plan marks it `(not this punch's)`. punchr sets the comment through Finder itself, so it shows at once. Finder also keeps a copy in the parent folder's `.DS_Store`.
+- **The first comment needs a permission.** macOS asks whether punchr may control Finder. If you refuse, each folder fails with a message pointing to System Settings → Privacy & Security → Automation, where you can allow it later.
+- **Files wear looks too, within limits.** A regular file can wear tags (Finder shows the colour's dot) and a comment. Stamps and icons are for folders only: a look that has one fails on a file with `a file wears no stamp or icon` and writes nothing to it. A Finder alias is a file and wears the tags itself. Symbolic links are never followed.
+- **Icons are shared.** Folders on one volume struck together share one icon file of about 20 KB, through hard links.
+- **Git will notice custom icons.** A custom icon is a hidden `Icon\r` file inside the folder, so git lists it as untracked. Add `Icon?` to your global gitignore.
 
 ## Shelves
 
-A **shelf** is a row in Finder's sidebar, beside iCloud Drive and OneDrive, with its own name and SF Symbol, holding Finder aliases of folders and files that stay where they are. A punch declares shelves; nothing is written on the items a shelf links to.
+A **shelf** is a row in Finder's sidebar, next to iCloud Drive and OneDrive, with a name and SF Symbol of your own. It holds Finder aliases of folders and files that stay where they are. A punch declares its shelves, and nothing is written on the items a shelf links to.
 
 ```json5
 // ~/.config/punchr/client.json5
@@ -72,26 +113,43 @@ punchr unshelve <punch> <shelf> <item>... [--force]   take them off
 punchr shelves [--refresh | --tidy] [--force]         list every shelf and its links
 ```
 
-Like `strike`, both show a plan and ask first. The first time a shelf is set up, Finder shows a banner inside its row: click **Enable** once. After that, changes appear in an open Finder window within a second, and a file dropped onto a shelf bounces back. An alias follows its folder when the folder is moved or renamed; `punchr shelves` marks a link whose target is gone as `missing`. Pick symbol names from Apple's SF Symbols app; punchr cannot check them.
+Like `strike`, these show a plan and ask first. The first time a shelf is set up, Finder shows a banner inside its row: click **Enable** once. After that:
 
-Each shelf is a small app that punchr makes from a template inside Punchr.app and keeps in `~/Library/Application Support/punchr/Shelves/`: macOS takes a sidebar row's symbol from an app's extension, so one symbol per row means one app per shelf. After `brew upgrade punchr`, run `punchr shelves --refresh` to rebuild them; they stay enabled. `punchr shelves --tidy` removes the shelves no punch declares any more. macOS keeps an empty 32 KB folder per removed shelf in `~/Library/Containers/local.punchr.shelf.*`, which Finder can move to the Bin.
+- Changes appear in an open Finder window within a second.
+- A file dropped onto a shelf bounces back.
+- An alias follows its folder when the folder is moved or renamed.
+- `punchr shelves` marks a link whose target is gone as `missing`.
+
+Pick symbol names from Apple's SF Symbols app; punchr can't check them.
+
+**How shelves work underneath.** macOS takes a sidebar row's symbol from an app's extension, so one symbol per row means one small app per shelf. punchr makes each one from a template inside Punchr.app and keeps it in `~/Library/Application Support/punchr/Shelves/`.
+
+- **After `brew upgrade punchr`,** run `punchr shelves --refresh` to rebuild them; they stay enabled.
+- **To clean up,** `punchr shelves --tidy` removes shelves that no punch declares any more. macOS keeps an empty 32 KB folder per removed shelf in `~/Library/Containers/local.punchr.shelf.*`; Finder can move these to the Bin.
 
 ## Volume icons
 
-A volume can wear the system's own drive icon with an SF Symbol drawn as a small badge at the lower right, as Finder draws its own badges. The drive is read from macOS at the moment of the call (`External`, `Internal` or `Removable`, whichever fits the volume), so it follows the system's style.
+A drive can wear the system's own drive icon with an SF Symbol badge at the lower right, drawn the way Finder draws its own badges. punchr asks macOS which drive picture fits the volume (`External`, `Internal` or `Removable`) at the moment of the call, so the icon always matches the system's style.
 
 ```
 punchr volume <mount point> --badge <SF Symbol> [--force] [--json]   badge the volume's icon
 punchr volume <mount point> --clear [--force] [--json]               take it off
 ```
 
-The path must be a volume's mount point, such as `/Volumes/Projects`. Like `strike`, it shows the plan and asks first at a terminal; `--force` writes, and with `--json` or in a pipe it stops at the plan. `--json` answers `{ "path": …, "changes": [ "+ badge externaldrive" ], "error": … }`: `changes` is empty when the volume already wears exactly that icon, and `error` appears only on failure (exit status 1). A bad call prints the usage and exits 2.
+The path must be a volume's mount point, such as `/Volumes/Projects`. As with `strike`, it shows the plan and asks first at a terminal. `--force` writes, and with `--json` or in a pipe it stops at the plan.
 
-The icon is a hidden `.VolumeIcon.icns` at the volume's root, about 90 KB, with the custom-icon bit set in the root's Finder information. It shows on the desktop and in Finder windows, not in the sidebar. `--clear` removes only an icon punchr wrote; another `.VolumeIcon.icns` stays, and `--badge` over one says `− icon (not punchr's)` in its plan. After an OS update that changes the drive pictures, the next call finds a difference and rewrites the icon once.
+`--json` answers `{ "path": …, "changes": [ "+ badge externaldrive" ], "error": … }`. `changes` is empty when the volume already wears exactly that icon. `error` appears only on failure, with exit status 1. A bad call prints the usage and exits 2.
+
+What it writes and when:
+
+- **The icon file.** A hidden `.VolumeIcon.icns` of about 90 KB at the volume's root, with the custom-icon bit set in the root's Finder information.
+- **Where it shows.** On the desktop and in Finder windows. The sidebar always draws a plain outline.
+- **Someone else's icon.** `--clear` removes only an icon punchr wrote. Another `.VolumeIcon.icns` stays, and `--badge` over one says `− icon (not punchr's)` in its plan.
+- **After an OS update.** If the update changes the drive pictures, the next call finds the difference and rewrites the icon once.
 
 ## Build
 
-Needs macOS 26 (Tahoe) and the Command Line Tools; no Xcode, no developer account.
+punchr needs macOS 26 (Tahoe) and the Command Line Tools. No Xcode, no developer account.
 
 ```sh
 ./build.sh            # builds build/Punchr.app, ad-hoc signed, the extensions sandboxed, the shelf template inside; build/punchr is the command
@@ -99,9 +157,18 @@ Needs macOS 26 (Tahoe) and the Command Line Tools; no Xcode, no developer accoun
 ./build.sh register   # also registers it with Launch Services and PlugInKit
 ```
 
-The extension is needed only for badges. To try it, enable it (System Settings → General → Login Items & Extensions, or `pluginkit -e use -i local.punchr.findersync`) and restart Finder (`killall Finder`): Finder loads extensions only when it starts.
+The Finder extension is needed only for badges. To try it:
+
+1. Enable it in System Settings → General → Login Items & Extensions, or with `pluginkit -e use -i local.punchr.findersync`.
+2. Restart Finder with `killall Finder`. Finder loads extensions only when it starts.
 
 `experiments/lean-icon.ts` writes a hand-made 5 KB folder icon and hard-links it into several folders (Deno).
+
+## The name, and the mark
+
+punchr is named for type founding. A letter's punch is cut once in steel, then struck into every matrix that casts that letter. A punch here works the same way: written once, then struck onto every folder that wears its looks.
+
+The mark is the other kind of punch: a railway conductor's. Each conductor once carried a punch with a die of its own shape, and the railway kept the shape on file, so the hole in a ticket showed who had checked it. punchr's die cuts folders.
 
 ## Licence
 

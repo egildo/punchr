@@ -1,37 +1,37 @@
-<p align="center"><img src="docs/logo.svg" width="160" alt="punchr's mark: an orange ticket with a folder-shaped hole punched through it"></p>
-
-# punchr
+<p align="center"><img src="docs/logo.svg" alt="punchr" width="360"></p>
 
 **Your folders, dressed for the state they are in.**
 
-Open a folder of forty projects in Finder and you see forty identical blue folders. Three are ahead of their remote. One has work nobody has committed. Two belong to a client who left last year. Finder can't tell you which, so you open them one by one.
-
-punchr lets a folder show what it is. It can give a folder a colour tag, a small stamp on its icon, an icon of its own, or a line in the Comments column, according to what some other program says about it. punchr never decides a folder is *ahead*: tabularium does, or a script, or you. punchr knows only what *ahead* should look like, and puts that look on every folder that is.
-
-It changes how a folder looks, never what is inside it.
-
-## A first look
-
-A **punch** is a small file that names some looks. This one dresses client folders:
+A **punch** is a small JSON5 file that names some looks. This one dresses client folders:
 
 ```json5
 // ~/.config/punchr/client.json5
 {
-  owns: { tags: ['client'], stamp: true, icon: true },
+  owns: { tags: ['client'], stamp: true },
   looks: {
-    zente: { tags: [{ client: 'grey' }], icon: 'logos/zente.svg' },
     acme:  { tags: [{ client: 'grey' }], stamp: { emoji: 'ACME' } },
+    zente: { tags: [{ client: 'grey' }], stamp: { sym: 'leaf' } },
   },
 }
 ```
 
-Strike a look onto a folder:
+Strike a look onto a folder, and punchr shows what it is about to change before it writes anything:
 
-```sh
-punchr strike client zente ~/Clients/Zente
+```
+$ punchr strike client acme ~/Clients/Acme
+· /Users/you/Clients/Acme
+    + tag client (grey)
+    + stamp emoji ACME
+Strike? [y/N]
 ```
 
-punchr shows you what it is about to change and asks before writing anything. `punchr read` tells you what a folder is wearing. `punchr clear` takes a punch's look off again.
+Say yes, and the folder wears a grey tag and the word ACME stamped on its icon. The files in it are never touched.
+
+## The problem
+
+Open a folder of forty projects in Finder and you see forty identical blue folders. Three are ahead of their remote. One has work nobody has committed. Two belong to a client who left last year. Finder can't tell you which, so you open them one by one.
+
+punchr lets a folder show what it is. It can give a folder a colour tag, a small stamp on its icon, an icon of its own or a line in the Comments column, according to what some other program says about it. punchr never decides a folder is *ahead*: tabularium does, or a script, or you. punchr knows only what *ahead* should look like, and puts that look on every folder that is.
 
 ## Install
 
@@ -39,16 +39,14 @@ punchr shows you what it is about to change and asks before writing anything. `p
 brew install egildo/apps/punchr
 ```
 
-The formula builds punchr from source with your own Command Line Tools, so there is nothing to trust beyond the code in this repository. punchr needs macOS 26 (Tahoe). To build it yourself, see [Build](#build).
+The formula builds punchr from source with your own Command Line Tools, so there is nothing to trust beyond the code in this repository. punchr needs macOS 26 (Tahoe). To build it yourself, see [Working on it](#working-on-it).
 
-## Where it stands
+## Quick start
 
-- **Written looks work.** That means tags, stamps, icons and Finder comments, on folders and on files, through `read`, `strike` and `clear`. They were checked on scratch folders and by eye in Finder. Comments came in 0.2.0 and files in 0.3.0.
-- **Shelves work.** These are rows of your own in Finder's sidebar (see [Shelves](#shelves)).
-- **Volume icons work.** A drive can wear the system's own drive icon with a small badge (see [Volume icons](#volume-icons)).
-- **Live badges don't work yet.** These are looks drawn by Finder itself that follow a state as it changes (ahead, behind, dirty, syncing), with nothing written to disk. The Finder extension exists, but so far it draws only one test badge, on any folder named `lean-a` under your home. The feed file that will drive it isn't written yet.
-
-Each feature was specified before it was built: [punch and strike](specs/001-punch-and-strike/spec.md), [live comments](specs/002-live-comments/spec.md), [files](specs/003-files-wear-tags/spec.md), [shelves](specs/004-shelves/spec.md), [volume icons](specs/005-volume-icons/spec.md). What was measured along the way is in the dated [notes](notes/).
+1. Make the folder `~/.config/punchr/`, and save the punch above in it as `client.json5`.
+2. Strike the look: `punchr strike client acme ~/Clients/Acme`. punchr shows the plan and asks.
+3. See what the folder wears: `punchr read ~/Clients/Acme`.
+4. Take the look off again: `punchr clear client ~/Clients/Acme`.
 
 ## Punches and looks
 
@@ -58,7 +56,7 @@ A look can give a folder:
 
 - **Tags.** Finder's seven colours (grey, green, purple, blue, yellow, red, orange) or `none`.
 - **A stamp.** An SF Symbol (`{ sym: 'arrow.triangle.branch' }`), or an emoji or short word (`{ emoji: '🦊' }`), drawn onto the folder's icon. Icon fonts don't work.
-- **An icon.** A PNG, JPEG or SVG, with a path relative to the punch file.
+- **An icon.** A PNG, JPEG or SVG (`icon: 'logos/zente.svg'`), with a path relative to the punch file.
 - **A comment.** Fixed text that shows in Get Info and in a list view's Comments column.
 
 Tags, stamps and icons are for looks that stay put, like "this is a client folder". A comment can follow a state that moves, like "ahead", because records such as tabularium's ignore it:
@@ -147,7 +145,27 @@ What it writes and when:
 - **Someone else's icon.** `--clear` removes only an icon punchr wrote. Another `.VolumeIcon.icns` stays, and `--badge` over one says `− icon (not punchr's)` in its plan.
 - **After an OS update.** If the update changes the drive pictures, the next call finds the difference and rewrites the icon once.
 
-## Build
+## The name, and the mark
+
+punchr is named for type founding. A letter's punch is cut once in steel, then struck into every matrix that casts that letter. A punch here works the same way: written once, then struck onto every folder that wears its looks.
+
+The mark is the other kind of punch: a railway conductor's. Each conductor once carried a punch with a die of its own shape, and the railway kept the shape on file, so the hole in a ticket showed who had checked it. punchr's die cuts folders.
+
+## Documentation
+
+This page is the manual. Behind it:
+
+- **The specifications:** each feature was specified before it was built: [punch and strike](specs/001-punch-and-strike/spec.md), [live comments](specs/002-live-comments/spec.md), [files](specs/003-files-wear-tags/spec.md), [shelves](specs/004-shelves/spec.md) and [volume icons](specs/005-volume-icons/spec.md).
+- **The notes:** what was measured along the way, [dated](notes/).
+
+## Status
+
+- **Written looks work.** That means tags, stamps, icons and Finder comments, on folders and on files, through `read`, `strike` and `clear`. They were checked on scratch folders and by eye in Finder. Comments came in 0.2.0 and files in 0.3.0.
+- **Shelves work.** These are rows of your own in Finder's sidebar (see [Shelves](#shelves)).
+- **Volume icons work.** A drive can wear the system's own drive icon with a small badge (see [Volume icons](#volume-icons)).
+- **Live badges don't work yet.** These are looks drawn by Finder itself that follow a state as it changes (ahead, behind, dirty, syncing), with nothing written to disk. The Finder extension exists, but so far it draws only one test badge, on any folder named `lean-a` under your home. The feed file that will drive it isn't written yet.
+
+## Working on it
 
 punchr needs macOS 26 (Tahoe) and the Command Line Tools. No Xcode, no developer account.
 
@@ -164,12 +182,6 @@ The Finder extension is needed only for badges. To try it:
 
 `experiments/lean-icon.ts` writes a hand-made 5 KB folder icon and hard-links it into several folders (Deno).
 
-## The name, and the mark
+## License
 
-punchr is named for type founding. A letter's punch is cut once in steel, then struck into every matrix that casts that letter. A punch here works the same way: written once, then struck onto every folder that wears its looks.
-
-The mark is the other kind of punch: a railway conductor's. Each conductor once carried a punch with a die of its own shape, and the railway kept the shape on file, so the hole in a ticket showed who had checked it. punchr's die cuts folders.
-
-## Licence
-
-MIT.
+[MIT](LICENSE)
